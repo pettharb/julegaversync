@@ -17,7 +17,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <style>
 /* VOICE: a family's Christmas notebook, practical and calm.
-   IDEA: one card per person; the card turns green when the gift is bought, wrapped and delivered.
+   IDEA: one card per person; amber stripe when bought, green dashed stripe when bought and wrapped, solid green when also delivered.
    COLOUR and TYPE: Christmas red on warm white, green only for «Ferdig», amber for over budget; Fredoka headings, Nunito Sans text (same family as Selskapsplanleggeren).
    LAYOUT: three tabs (Personer, Gaver, Julemat); sums as tiles on top of each tab. */
 :root{color-scheme:light dark;
@@ -98,11 +98,18 @@ ul.pl li.fam{display:block;padding:16px 4px 4px;font:600 18px var(--fh);color:va
 .prog{font-weight:700}
 /* gift cards */
 .sec{margin-top:26px}.sec>h2{font-size:26px;margin-bottom:4px}
+.sech{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}.sech h2{font-size:26px}
+.sech button{flex:none;font:700 14px var(--fb);min-height:40px;padding:4px 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.sech button:focus-visible{outline:3px solid var(--acc)}
 .sec>.hint{margin:0 0 10px}
 .fh{font:600 19px var(--fh);color:var(--acc);margin:18px 0 8px}
 .cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr))}
 .pc{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px 14px 10px;display:grid;gap:8px}
 .pc.done{background:var(--okbg);border-color:var(--ok)}
+.pc.bought{border-color:var(--gold);box-shadow:inset 6px 0 0 var(--gold)}
+.pc.ready{border-color:var(--ok);border-style:dashed;box-shadow:inset 6px 0 0 var(--ok)}
+.pc.bought .badge{background:var(--gold);color:var(--bg)}
+.pc.ready .badge{background:var(--ok);color:var(--bg)}
 .pc header{display:flex;justify-content:space-between;gap:10px;align-items:start}
 .pc h3{font-size:20px}
 .badge{flex:none;font:700 13px var(--fb);padding:4px 10px;border-radius:99px;background:var(--panel);color:var(--mute);white-space:nowrap}
@@ -225,7 +232,7 @@ details.more .body{padding:0 0 16px;display:grid;gap:10px}
   <div class="tiles" id="g-tiles"></div>
   <div class="bar">
     <span class="prog" id="g-prog"></span>
-    <span class="chk"><input type="checkbox" id="hide-done"><label for="hide-done">Skjul ferdige</label></span>
+    <span class="chk"><input type="checkbox" id="hide-done"><label for="hide-done">Skjul pakkede</label></span>
     <span class="chk"><input type="checkbox" id="r-more"><label for="r-more">Ønsker og størrelser i rapporten</label></span>
     <button class="btn" id="g-pdf" type="button">Lagre rapport (PDF)</button>
     <button class="btn ghost" id="g-copy" type="button">Kopier som tekst</button>
@@ -346,6 +353,7 @@ const giftsOf=(pid,occ)=>D.gifts.filter(g=>g.pid===pid&&g.occ===occ);
 const gDone=g=>g.k&&g.p&&g.l;
 const inOcc=(p,occ)=>occ==="jul"?p.jul:p.bday;
 const pDone=(p,occ)=>{const gs=giftsOf(p.id,occ);return gs.length>0&&gs.every(gDone)};
+const pAll=(p,occ,f)=>{const gs=giftsOf(p.id,occ);return gs.length>0&&gs.every(f)};   // kjøpt+pakket = klar, men ikke levert ennå
 const budOf=(p,occ)=>occ==="jul"?p.bJul:p.bBday;
 const spentOf=(p,occ)=>giftsOf(p.id,occ).reduce((s,g)=>s+(g.k?g.price||0:0),0);   // teller bare når «Kjøpt» er krysset av
 function byFamily(list){
@@ -518,32 +526,44 @@ function budLine(p,occ){
 }
 function card(p,occ){
   const gs=giftsOf(p.id,occ),done=pDone(p,occ),nd=gs.filter(gDone).length;
+  const ready=!done&&pAll(p,occ,g=>g.k&&g.p),bought=!done&&!ready&&pAll(p,occ,g=>g.k);
+  const st=done?"done":ready?"ready":bought?"bought":"";
+  const badge=done?"Ferdig ✓":ready?(gs.length>1?"Pakkene er klare til levering 🎁":"Pakken er klar til levering 🎁"):bought?"Kjøpt – må pakkes":gs.length>1?`${nd} av ${gs.length} klare`:"Ikke kjøpt";
   const meta=[];const sz=sizeText(p);if(sz)meta.push(`<b>Str.</b> ${esc(sz)}`);if(p.note)meta.push(esc(p.note));
   const sub=occ==="bday"?esc(bdLabel(p))+(p.family?" · "+esc(p.family):""):"";
-  return `<article class="pc ${done?"done":""}" data-pid="${p.id}" data-occ="${occ}">
-    <header><div><h3>${esc(p.name)}</h3>${sub?`<div class="sub">${sub}</div>`:""}</div><span class="badge">${done?"Ferdig ✓":gs.length>1?`${nd} av ${gs.length} klare`:"Ikke ferdig"}</span></header>
+  return `<article class="pc ${st}" data-pid="${p.id}" data-occ="${occ}">
+    <header><div><h3>${esc(p.name)}</h3>${sub?`<div class="sub">${sub}</div>`:""}</div><span class="badge">${badge}</span></header>
     ${meta.length?`<div class="meta">${meta.join(" · ")}</div>`:""}
     <div class="bud" id="bud-${occ}-${p.id}">${budLine(p,occ)}</div>
     ${gs.map(g=>giftLine(p,g,gs.length>1)).join("")}
     <button type="button" class="addg" id="ga-${occ}-${p.id}" data-addg="${p.id}" data-occ="${occ}">+ Ekstra gave</button>
   </article>`;
 }
+/* Skjul/vis hele seksjoner (Julegaver, Bursdager). Bare visning på denne enheten – lagres ikke i dataene og synkroniseres ikke. */
+let closed={};try{closed=JSON.parse(localStorage.getItem("julegaversync-lukket")||"{}")||{}}catch{}
+const secHead=(key,title,count)=>`<div class="sech"><h2>${title}${closed[key]?` <span class="hint">${count}</span>`:""}</h2><button type="button" data-sec="${key}" aria-expanded="${!closed[key]}">${closed[key]?"Vis":"Skjul"}</button></div>`;
 function renderGifts(){
   renderGiftTiles();
-  const vis=(p,occ)=>!hideDone||!pDone(p,occ);
+  const vis=(p,occ)=>!hideDone||!pAll(p,occ,g=>g.k&&g.p);   // skjuler alt som er kjøpt og pakket (også levert)
   const jul=D.people.filter(p=>p.jul),bd=D.people.filter(p=>p.bday).sort((a,b)=>bKey(a)-bKey(b)||cmp(a.name,b.name));
   let h="";
   if(!D.people.length){h=`<p class="empty">Legg inn personer på Personer-fanen først. Da dukker de opp her.</p>`}
   else{
     const sj=sums("jul");
-    h+=`<section class="sec"><h2>Julegaver</h2><p class="hint">${sj.done} av ${sj.n} ferdige. Velg gave fra ønskelisten; «Hva ble kjøpt» fylles ut av seg selv, men du kan skrive over.</p>`;
+    h+=`<section class="sec">${secHead("jul","Julegaver",`(${sj.done} av ${sj.n} ferdige)`)}`;
+    if(!closed.jul){
+    h+=`<p class="hint">${sj.done} av ${sj.n} ferdige. Velg gave fra ønskelisten; «Hva ble kjøpt» fylles ut av seg selv, men du kan skrive over.</p>`;
     const fams=byFamily(jul.filter(p=>vis(p,"jul")));
     h+=jul.length?(fams.length?fams.map(([f,ps])=>`<h3 class="fh">${esc(f)}</h3><div class="cards">${ps.map(p=>card(p,"jul")).join("")}</div>`).join(""):`<p class="empty">Alle julegavene er ferdige! 🎄</p>`):`<p class="empty">Ingen har krysset av for julegave.</p>`;
+    }
     h+=`</section>`;
     const sb=sums("bday");
-    h+=`<section class="sec"><h2>Bursdager</h2><p class="hint">${bd.length?`${sb.done} av ${sb.n} ferdige. Sortert etter dato, fra høsten og utover vinteren.`:"Kryss av for «Bursdagsgave» på en person for å få dem med her."}</p>`;
+    h+=`<section class="sec">${secHead("bday","Bursdager",`(${sb.done} av ${sb.n} ferdige)`)}`;
+    if(!closed.bday){
+    h+=`<p class="hint">${bd.length?`${sb.done} av ${sb.n} ferdige. Sortert etter dato, fra høsten og utover vinteren.`:"Kryss av for «Bursdagsgave» på en person for å få dem med her."}</p>`;
     const bv=bd.filter(p=>vis(p,"bday"));
     h+=bd.length?(bv.length?`<div class="cards">${bv.map(p=>card(p,"bday")).join("")}</div>`:`<p class="empty">Alle bursdagsgavene er ferdige!</p>`):"";
+    }
     h+=`</section>`;
   }
   keep(()=>{$("g-body").innerHTML=h});
@@ -570,7 +590,8 @@ $("g-body").addEventListener("change",e=>{
     save();const p=person(g.pid);if(gDone(g)&&pDone(p,g.occ))setStatus(`${p.name} er ferdig ✓`);renderGifts()}
 });
 $("g-body").addEventListener("click",e=>{
-  const a=e.target.closest("[data-addg]"),r=e.target.closest("[data-rmg]");
+  const a=e.target.closest("[data-addg]"),r=e.target.closest("[data-rmg]"),sc=e.target.closest("[data-sec]");
+  if(sc){const k=sc.dataset.sec;closed[k]=!closed[k];try{localStorage.setItem("julegaversync-lukket",JSON.stringify(closed))}catch{};renderGifts();const b=document.querySelector(`[data-sec="${k}"]`);if(b)b.focus();return}
   if(a){const g=newGift(a.dataset.addg,a.dataset.occ);D.gifts.push(g);save();renderGifts();$("gc-"+g.id).focus();return}
   if(r){const id=r.dataset.rmg;if(!armBtn("g:"+id,renderGifts))return;const g=gift(id);tomb(id);D.gifts=D.gifts.filter(x=>x.id!==id);save();renderGifts();const b=$("ga-"+g.occ+"-"+g.pid);if(b)b.focus()}
 });
