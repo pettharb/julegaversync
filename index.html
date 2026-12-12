@@ -106,6 +106,15 @@ ul.pl li.fam{display:block;padding:16px 4px 4px;font:600 18px var(--fh);color:va
 .cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr))}
 .pc{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px 14px 10px;display:grid;gap:8px}
 .pc.done{background:var(--okbg);border-color:var(--ok)}
+.hist{font-size:14px;color:var(--mute)}.hist b{color:var(--ink);font-weight:600}
+.histd{font-size:14px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px}
+.histd summary{cursor:pointer;font-weight:700;min-height:38px;display:flex;align-items:center;gap:6px;color:var(--ink)}
+.histd[open] summary{border-bottom:1.5px dotted var(--line)}
+.histd summary{list-style:none}.histd summary::-webkit-details-marker{display:none}
+.histd summary::after{content:"▾";margin-left:auto;font-size:18px;color:var(--mute)}.histd[open] summary::after{content:"▴"}
+.histd ul{margin:6px 0 8px;padding-left:18px;color:var(--mute)}.histd li b{color:var(--ink);font-weight:600}
+.histbox{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;display:grid;gap:6px}
+.histbox h3{font-size:17px}.histbox ul{margin:0;padding-left:18px}.histbox .yr{font-weight:700}
 .pc.bought{border-color:var(--gold);box-shadow:inset 6px 0 0 var(--gold)}
 .pc.ready{border-color:var(--ok);border-style:dashed;box-shadow:inset 6px 0 0 var(--ok)}
 .pc.bought .badge{background:var(--gold);color:var(--bg)}
@@ -201,6 +210,7 @@ details.more .body{padding:0 0 16px;display:grid;gap:10px}
       <p class="hint" style="margin:0">Ønskene blir valgene i nedtrekkslisten på Gaver-fanen.</p>
     </fieldset>
     <div><label for="p-note">Notat <span class="hint">(valgfritt)</span></label><input id="p-note" type="text" maxlength="120" placeholder="F.eks. liker ikke lakris"></div>
+    <div class="histbox" id="pf-hist" hidden></div>
     <div class="err" id="pf-err" aria-live="polite"></div>
     <div class="row"><button class="btn" id="pf-save" type="submit">Legg til</button><button class="btn ghost" id="pf-cancel" type="button" hidden>Avbryt</button></div>
   </form>
@@ -216,7 +226,7 @@ details.more .body{padding:0 0 16px;display:grid;gap:10px}
       <summary>Ny jul, eksport og import</summary>
       <div class="body">
         <div><h3 style="font-size:18px">Ny jul</h3>
-          <p class="hint" style="margin:4px 0 8px">Tømmer gavene, ønskene og handlelista. Personer, størrelser, bursdager og budsjetter blir liggende. Eksporter gjerne først hvis du vil ha årets liste.</p>
+          <p class="hint" style="margin:4px 0 8px">Tømmer gavene, ønskene og handlelista. Personer, størrelser, bursdager og budsjetter blir liggende. Det som er krysset av som kjøpt, lagres i historikken på hver person (se «Endre» på Personer). Eksporter gjerne først hvis du vil ha årets liste.</p>
           <button class="btn red" id="reset" type="button">Start ny jul</button></div>
         <div><h3 style="font-size:18px">Del med andre</h3>
           <p class="hint" style="margin:4px 0 8px">Eksporter lager en fil med alt (personer, gaver og julemat) som du kan sende, for eksempel til samboeren. Den andre åpner Julegaver og trykker Importer.</p>
@@ -234,6 +244,7 @@ details.more .body{padding:0 0 16px;display:grid;gap:10px}
     <span class="prog" id="g-prog"></span>
     <span class="chk"><input type="checkbox" id="hide-done"><label for="hide-done">Skjul pakkede</label></span>
     <span class="chk"><input type="checkbox" id="r-more"><label for="r-more">Ønsker og størrelser i rapporten</label></span>
+    <span class="chk"><input type="checkbox" id="r-hist"><label for="r-hist">Tidligere gaver i rapporten</label></span>
     <button class="btn" id="g-pdf" type="button">Lagre rapport (PDF)</button>
     <button class="btn ghost" id="g-copy" type="button">Kopier som tekst</button>
     <span class="hint" id="g-copied" aria-live="polite"></span>
@@ -293,8 +304,20 @@ function cleanPerson(p){
   return {id:s(p.id,40).replace(/[^\w]/g,"")||uid(),name:s(p.name,60).trim(),family:s(p.family,60).trim(),jul:p.jul!==false,bday:!!p.bday,
     bdate:/^\d{2}-\d{2}$/.test(p.bdate||"")?p.bdate:"",byear:Number.isInteger(p.byear)&&p.byear>1900&&p.byear<2200?p.byear:null,
     bJul:pn(p.bJul),bBday:pn(p.bBday),sizes:{top:s(sz.top,20),bot:s(sz.bot,20),shoe:s(sz.shoe,20),oth:s(sz.oth,40)},
-    wishes:Array.isArray(p.wishes)?p.wishes.filter(w=>typeof w==="string"&&w.trim()).map(w=>w.slice(0,80)).slice(0,40):[],note:s(p.note,120),u:uOf(p)};
+    wishes:Array.isArray(p.wishes)?p.wishes.filter(w=>typeof w==="string"&&w.trim()).map(w=>w.slice(0,80)).slice(0,40):[],note:s(p.note,120),hist:cleanHist(p.hist),u:uOf(p)};
 }
+/* Historikk: det som ble kjøpt hvert år, lagret på personen ved «Start ny jul». */
+function cleanHist(h){
+  if(!Array.isArray(h))return [];
+  const s=(v,n)=>typeof v==="string"?v.slice(0,n):"";
+  return h.filter(e=>e&&typeof e==="object"&&typeof e.t==="string").slice(0,30).map(e=>({t:s(e.t,60),
+    items:(Array.isArray(e.items)?e.items:[]).filter(i=>i&&typeof i==="object").slice(0,20).map(i=>({o:i.o==="bday"?"bday":"jul",w:s(i.w,120),p:pn(i.p)}))}));
+}
+const histFor=(p,occ)=>(p.hist||[]).map(e=>({t:e.t,items:e.items.filter(i=>i.o===occ)})).filter(e=>e.items.length);
+const histTxt=(p,occ)=>histFor(p,occ).map(e=>`${e.t}: ${e.items.map(i=>(i.w||"(uten navn)")+(i.p!=null?" "+kr(i.p):"")).join(", ")} (sum ${kr(histSum(e.items))})`).join("; ");
+const histOpen=new Set();   // hvilke nedtrekk som er åpne (bare mens appen er åpen)
+const histSum=items=>items.reduce((t,i)=>t+(i.p||0),0);
+const histItems=items=>items.map(i=>esc(i.w||"(uten navn)")+(i.p!=null?` (${kr(i.p)})`:"")).join(", ");
 function cleanGift(g){
   const s=(v,n)=>typeof v==="string"?v.slice(0,n):"";
   return {id:s(g.id,40).replace(/[^\w]/g,"")||uid(),pid:s(g.pid,40),occ:g.occ==="bday"?"bday":"jul",choice:s(g.choice,80),what:s(g.what,120),price:pn(g.price),k:!!g.k,p:!!g.p,l:!!g.l,u:uOf(g)};
@@ -434,11 +457,18 @@ $("p-bdate").addEventListener("input",e=>{
   if(/[^\d.]/.test(raw)||/^\d\./.test(raw)||/^\d\d\.\d\./.test(raw))return;
   const dg=raw.replace(/\D/g,"").slice(0,8);let v=dg.slice(0,2);if(dg.length>=2)v+=".";if(dg.length>2)v+=dg.slice(2,4);if(dg.length>=4&&dg.length>4)v+=".";if(dg.length>4)v+=dg.slice(4);el.value=v;
 });
+function renderHistBox(p){
+  const el=$("pf-hist"),h=p&&p.hist||[];el.hidden=!h.length;if(!h.length){el.innerHTML="";return}
+  el.innerHTML=`<h3>Kjøpt tidligere år</h3>`+h.map(e=>{const j=e.items.filter(i=>i.o==="jul"),b=e.items.filter(i=>i.o==="bday");
+    return `<div><span class="yr">${esc(e.t)}</span> – sum ${kr(histSum(e.items))}<ul>${j.length?`<li>Julegave: ${histItems(j)}</li>`:""}${b.length?`<li>Bursdag: ${histItems(b)}</li>`:""}</ul></div>`}).join("");
+}
 function resetForm(){
+  renderHistBox(null);
   editing=null;$("pf").reset();formWishes=[];renderWishChips();$("pf-err").textContent="";
   $("pf-h").textContent="Legg til person";$("pf-save").textContent="Legg til";$("pf-cancel").hidden=true;syncFlags();
 }
 function loadForm(p){
+  renderHistBox(p);
   editing=p.id;$("p-name").value=p.name;$("p-fam").value=p.family;$("p-jul").checked=p.jul;$("p-bday").checked=p.bday;
   $("p-bjul").value=fin(p.bJul);$("p-bbday").value=fin(p.bBday);$("p-bdate").value=p.bdate?bdNo(p):"";
   $("p-top").value=p.sizes.top;$("p-bot").value=p.sizes.bot;$("p-shoe").value=p.sizes.shoe;$("p-oth").value=p.sizes.oth;$("p-note").value=p.note;
@@ -460,7 +490,7 @@ $("pf").addEventListener("submit",e=>{
   const p=cleanPerson({id:editing||uid(),name,family:$("p-fam").value,jul:$("p-jul").checked,bday:$("p-bday").checked,
     bdate:bd.bdate||(old&&!$("p-bday").checked?old.bdate:""),byear:bd.bdate?bd.byear:(old&&!$("p-bday").checked?old.byear:null),
     bJul:pn(bj),bBday:pn(bb),sizes:{top:$("p-top").value.trim(),bot:$("p-bot").value.trim(),shoe:$("p-shoe").value.trim(),oth:$("p-oth").value.trim()},
-    wishes:formWishes,note:$("p-note").value.trim()});
+    wishes:formWishes,note:$("p-note").value.trim(),hist:old?old.hist:[]});
   p.u=T();
   if(old)Object.assign(old,p);else D.people.push(p);
   // fjern tomme gavelinjer for gaver som er slått av
@@ -495,6 +525,8 @@ let hideDone=false;try{hideDone=localStorage.getItem("julegaversync-skjul")==="1
 $("hide-done").checked=hideDone;
 $("hide-done").addEventListener("change",e=>{hideDone=e.target.checked;try{localStorage.setItem("julegaversync-skjul",hideDone?"1":"0")}catch{};renderGifts()});
 $("r-more").addEventListener("change",e=>{try{localStorage.setItem("julegaversync-rmore",e.target.checked?"1":"0")}catch{}});
+try{$("r-hist").checked=localStorage.getItem("julegaversync-rhist")==="1"}catch{}
+$("r-hist").addEventListener("change",e=>{try{localStorage.setItem("julegaversync-rhist",e.target.checked?"1":"0")}catch{}});
 function tile(h,s,cls){
   const left=s.bud-s.spent,over=left<0;
   return `<div class="tile ${cls||""}"><h3>${h}</h3><b>${kr(s.spent)}</b><div class="of">brukt av ${kr(s.bud)} i budsjett</div>`+
@@ -530,6 +562,8 @@ function card(p,occ){
   const st=done?"done":ready?"ready":bought?"bought":"";
   const badge=done?"Ferdig ✓":ready?(gs.length>1?"Pakkene er klare til levering 🎁":"Pakken er klar til levering 🎁"):bought?"Kjøpt – må pakkes":gs.length>1?`${nd} av ${gs.length} klare`:"Ikke kjøpt";
   const meta=[];const sz=sizeText(p);if(sz)meta.push(`<b>Str.</b> ${esc(sz)}`);if(p.note)meta.push(esc(p.note));
+  const hs=histFor(p,occ),hk=p.id+"-"+occ;
+  const histLine=hs.length?`<details class="histd" data-hd="${hk}" ${histOpen.has(hk)?"open":""}><summary>Tidligere ${occ==="bday"?"bursdagsgaver":"gaver"} (${hs.length} år)</summary><ul>${hs.map(e=>`<li><b>${esc(e.t)}:</b> ${histItems(e.items)} · sum ${kr(histSum(e.items))}</li>`).join("")}</ul></details>`:"";
   const sub=occ==="bday"?esc(bdLabel(p))+(p.family?" · "+esc(p.family):""):"";
   return `<article class="pc ${st}" data-pid="${p.id}" data-occ="${occ}">
     <header><div><h3>${esc(p.name)}</h3>${sub?`<div class="sub">${sub}</div>`:""}</div><span class="badge">${badge}</span></header>
@@ -537,6 +571,7 @@ function card(p,occ){
     <div class="bud" id="bud-${occ}-${p.id}">${budLine(p,occ)}</div>
     ${gs.map(g=>giftLine(p,g,gs.length>1)).join("")}
     <button type="button" class="addg" id="ga-${occ}-${p.id}" data-addg="${p.id}" data-occ="${occ}">+ Ekstra gave</button>
+    ${histLine}
   </article>`;
 }
 /* Skjul/vis hele seksjoner (Julegaver, Bursdager). Bare visning på denne enheten – lagres ikke i dataene og synkroniseres ikke. */
@@ -589,6 +624,7 @@ $("g-body").addEventListener("change",e=>{
     if(!el.checked&&f==="p"){g.l=false}
     save();const p=person(g.pid);if(gDone(g)&&pDone(p,g.occ))setStatus(`${p.name} er ferdig ✓`);renderGifts()}
 });
+$("g-body").addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.hd){if(d.open)histOpen.add(d.dataset.hd);else histOpen.delete(d.dataset.hd)}},true);
 $("g-body").addEventListener("click",e=>{
   const a=e.target.closest("[data-addg]"),r=e.target.closest("[data-rmg]"),sc=e.target.closest("[data-sec]");
   if(sc){const k=sc.dataset.sec;closed[k]=!closed[k];try{localStorage.setItem("julegaversync-lukket",JSON.stringify(closed))}catch{};renderGifts();const b=document.querySelector(`[data-sec="${k}"]`);if(b)b.focus();return}
@@ -673,6 +709,7 @@ function giftText(){
     L.push(`- ${p.name}${occ==="bday"?" ("+(p.bdate?bdNo(p).slice(0,5):"dato?")+")":""}${b!=null?" – budsjett "+kr(b):""}${pDone(p,occ)?" – FERDIG":""}`);
     for(const g of gs)L.push(`    ${g.what||(g.choice&&g.choice!=="__annet"?g.choice:"(ikke bestemt)")}${g.price!=null?" – "+kr(g.price):""} – ${giftStatus(g)}`);
     if(more){const sz=sizeText(p);if(sz)L.push(`    Str.: ${sz}`);if(p.wishes.length)L.push(`    Ønsker: ${p.wishes.join(", ")}`)}
+    if($("r-hist").checked){const h=histTxt(p,occ);if(h)L.push(`    Tidligere: ${h}`)}
   };
   L.push("","JULEGAVER");
   for(const [f,ps] of byFamily(D.people.filter(p=>p.jul))){L.push("",f);ps.forEach(p=>pl(p,"jul"))}
@@ -738,6 +775,7 @@ function makeGiftPdf(){
   const rowsFor=(ps,occ)=>{const out=[];for(const p of ps){
     const gs=giftsOf(p.id,occ),b=budOf(p,occ),done=pDone(p,occ),sp=spentOf(p,occ);
     const extra=[];if(more){const sz=sizeText(p);if(sz)extra.push("Str.: "+sz);if(p.wishes.length)extra.push("Ønsker: "+p.wishes.join(", "))}
+    if($("r-hist").checked){const h=histTxt(p,occ);if(h)extra.push("Tidligere: "+h)}
     const nm=p.name+(occ==="bday"?"\n"+(p.bdate?bdNo(p).slice(0,5)+(turns(p)!=null?", fyller "+turns(p):""):"dato ikke satt"):"")+(b!=null?"\nBudsjett "+kr(b)+(sp>b?" (over)":""):"");
     gs.forEach((g,i)=>out.push({cells:[i===0?nm:"",g.what||(g.choice&&g.choice!=="__annet"?g.choice+" (valgt)":"Ikke bestemt"),g.price!=null?kr(g.price):"",giftStatus(g)],
       style:{firstBold:true,fill:done?[227,244,232]:null,colColor:[null,null,null,gDone(g)?k.OK:k.MUT],sub:i===gs.length-1&&extra.length?extra.join("   "):""}}));
@@ -782,6 +820,12 @@ $("reset").addEventListener("click",()=>{
   const b=$("reset");
   if(!resetArm){resetArm=true;b.textContent="Sikker? Gaver, ønsker og handleliste slettes";setTimeout(()=>{if(resetArm){resetArm=false;b.textContent="Start ny jul"}},6000);return}
   resetArm=false;b.textContent="Start ny jul";
+  // lagre det som er kjøpt i år på hver person før alt tømmes
+  const yearT=D.title;
+  for(const p of D.people){
+    const items=D.gifts.filter(g=>g.pid===p.id&&g.k).map(g=>({o:g.occ,w:(g.what||"").trim()||(g.choice&&g.choice!=="__annet"?g.choice:""),p:g.price}));
+    if(items.length){p.hist=[{t:yearT,items},...(p.hist||[]).filter(e=>e.t!==yearT)].slice(0,30)}
+  }
   const m=/(\d{4})/.exec(D.title);D.title=m?D.title.replace(m[1],String(+m[1]+1)):"Jul "+(seasonYear()+1);D.tu=T();
   for(const p of D.people){p.wishes=[];p.u=T()}
   // ekstra gavelinjer og all mat slettes; første gavelinje per person tømmes (den har fast id)
