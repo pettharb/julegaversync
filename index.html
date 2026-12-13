@@ -74,7 +74,7 @@ legend{font:600 16px var(--fh);padding:0 6px}
 .chips span{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1.5px solid var(--line);border-radius:99px;padding:3px 4px 3px 12px;font-size:15px}
 .chips button{all:unset;cursor:pointer;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;color:var(--mute)}
 .chips button:focus-visible{outline:3px solid var(--acc)}
-@media(min-width:960px){.pgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}.pgrid form{position:sticky;top:64px}}
+@media(min-width:960px){.pgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}.pgrid form{position:sticky;top:64px;max-height:calc(100vh - 80px);overflow-y:auto;overscroll-behavior:contain}}
 .lhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin:22px 0 8px}
 .pgrid .lhead{margin-top:0}
 ul.pl{list-style:none;margin:0;padding:0;border-top:1.5px solid var(--line)}
@@ -101,6 +101,28 @@ ul.pl li.fam{display:block;padding:16px 4px 4px;font:600 18px var(--fh);color:va
 .sech{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}.sech h2{font-size:26px}
 .sech button{flex:none;font:700 14px var(--fb);min-height:40px;padding:4px 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 .sech button:focus-visible{outline:3px solid var(--acc)}
+.lbtn{flex:none;font:700 14px var(--fb);min-height:40px;padding:4px 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.lbtn:focus-visible{outline:3px solid var(--acc)}
+.fhb{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;min-height:40px;font:inherit;color:inherit;border-radius:8px}
+.fhb small{font:600 13px var(--fb);color:var(--mute)}.fhb .arr{margin-left:auto;font-size:18px;color:var(--mute)}
+.fhb:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.fh.fdone .fhb,.fh.fdone .fhb small{color:var(--ok)}.fh.fready .fhb,.fh.fready .fhb small{color:var(--gold)}
+.famctl{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.pkf{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}
+.pkf button{font:600 14px var(--fb);min-height:38px;padding:4px 12px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.pkf button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+.pkf button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}.pkf small{font-weight:700;font-size:13px}
+.pkl{border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.wr{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;padding:7px 12px;border-top:1px solid var(--line)}.wr:first-child{border-top:0}
+.wn{flex:0 0 8.5em;font-size:15px}
+.wc{flex:1 1 220px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-width:0}
+.wb{font:600 13px var(--fb);min-height:32px;padding:3px 11px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-align:left}
+.wb:hover{border-color:var(--acc)}.wb:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.wg{display:inline-flex;align-items:center;gap:6px;font:700 13px var(--fb);min-height:32px;padding:3px 4px 3px 11px;border-radius:99px;background:var(--okbg);color:var(--ok);border:1.5px solid var(--ok)}
+.wg.bought{padding-right:11px}.wg small{font-weight:600;color:var(--mute)}
+.wx{all:unset;cursor:pointer;width:26px;height:26px;display:grid;place-items:center;border-radius:99px;color:var(--mute)}.wx:hover{background:var(--card)}.wx:focus-visible{outline:3px solid var(--acc)}
+@media(max-width:520px){.wn{flex-basis:100%}}
+@media(max-width:420px){.tabs button{font-size:15px;padding:12px 1px}.tabs small{font-size:11px}}
 .sec>.hint{margin:0 0 10px}
 .fh{font:600 19px var(--fh);color:var(--acc);margin:18px 0 8px}
 .cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr))}
@@ -173,6 +195,7 @@ details.more .body{padding:0 0 16px;display:grid;gap:10px}
 <nav class="tabs"><div class="in" role="tablist">
   <button role="tab" id="tb-pers" aria-controls="v-pers" data-tab="pers">Personer <small id="tc-pers"></small></button>
   <button role="tab" id="tb-gave" aria-controls="v-gave" data-tab="gave">Gaver <small id="tc-gave"></small></button>
+  <button role="tab" id="tb-pakk" aria-controls="v-pakk" data-tab="pakk">Ønsker</button>
   <button role="tab" id="tb-mat" aria-controls="v-mat" data-tab="mat">Julemat <small id="tc-mat"></small></button>
 </div></nav>
 
@@ -216,7 +239,7 @@ details.more .body{padding:0 0 16px;display:grid;gap:10px}
   </form>
 
   <div>
-    <div class="lhead"><h2 style="font-size:24px">Personer <span class="hint" id="p-cnt"></span></h2><input id="q" type="text" placeholder="Søk navn eller familie" aria-label="Søk etter person" style="max-width:240px"></div>
+    <div class="lhead"><h2 style="font-size:24px">Personer <span class="hint" id="p-cnt"></span></h2><input id="q" type="text" placeholder="Søk navn eller familie" aria-label="Søk etter person" style="max-width:240px"><button type="button" class="lbtn" id="p-tog" aria-controls="plist" aria-expanded="true">Skjul liste</button></div>
     <ul class="pl" id="plist"></ul>
     <details class="more" id="syncbox">
       <summary>Synkronisering med Google Drive&nbsp;<span class="hint" id="sync-sum"></span></summary>
@@ -253,6 +276,12 @@ details.more .body{padding:0 0 16px;display:grid;gap:10px}
 </section>
 
 <!-- JULEMAT -->
+<section id="v-pakk" role="tabpanel" aria-labelledby="tb-pakk" hidden>
+  <h2 style="font-size:26px;margin:4px 0 4px">Ønsker</h2>
+  <p class="hint" style="margin:0 0 10px">Trykk på et ønske for å velge det som gave. Da står det også på Gaver-fanen. Er gaven bestemt, står bare den. ✕ angrer valget.</p>
+  <div class="pkf" id="k-filter" role="group" aria-label="Vis"></div>
+  <div id="k-body"></div>
+</section>
 <section id="v-mat" role="tabpanel" aria-labelledby="tb-mat" hidden>
   <div class="tiles" id="f-tiles"></div>
   <form class="quick" id="ff" autocomplete="off">
@@ -428,7 +457,7 @@ function setTab(t){
 }
 document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)setTab(b.dataset.tab)});
 document.querySelector(".tabs").addEventListener("keydown",e=>{
-  if(!["ArrowLeft","ArrowRight"].includes(e.key))return;const ts=["pers","gave","mat"];let i=ts.indexOf(tab)+(e.key==="ArrowRight"?1:-1);i=(i+3)%3;setTab(ts[i]);$("tb-"+ts[i]).focus();
+  if(!["ArrowLeft","ArrowRight"].includes(e.key))return;const ts=["pers","gave","pakk","mat"];let i=ts.indexOf(tab)+(e.key==="ArrowRight"?1:-1);i=(i+4)%4;setTab(ts[i]);$("tb-"+ts[i]).focus();
 });
 function renderCounts(){
   const a=sumAll(),f=foodSums();
@@ -436,7 +465,7 @@ function renderCounts(){
   $("tc-gave").textContent=a.t.n?`(${a.t.done}/${a.t.n})`:"";
   $("tc-mat").textContent=f.n?`(${f.nGot}/${f.n})`:"";
 }
-function renderAll(){renderCounts();if(tab==="pers"){renderPeople();if(typeof renderSync==="function"&&$("sync-body")&&!$("sync-body").contains(document.activeElement))renderSync()}if(tab==="gave")renderGifts();if(tab==="mat")renderFood()}
+function renderAll(){renderCounts();if(tab==="pers"){renderPeople();if(typeof renderSync==="function"&&$("sync-body")&&!$("sync-body").contains(document.activeElement))renderSync()}if(tab==="gave")renderGifts();if(tab==="mat")renderFood();if(tab==="pakk")renderPakk()}
 
 /* ---------- title ---------- */
 $("title").addEventListener("input",e=>{D.title=e.target.value;D.tu=T();save()});
@@ -499,6 +528,10 @@ $("pf").addEventListener("submit",e=>{
   save();setStatus(old?`Lagret ${p.name}`:`La til ${p.name}`);
   const fam=p.family,wasEdit=!!old;resetForm();if(!wasEdit)$("p-fam").value=fam;$("p-name").focus();renderAll();
 });
+let pClosed=false;try{pClosed=localStorage.getItem("julegaversync-plist")==="1"}catch{}
+function applyPList(){$("plist").hidden=pClosed;$("q").hidden=pClosed;$("p-tog").textContent=pClosed?"Vis liste":"Skjul liste";$("p-tog").setAttribute("aria-expanded",String(!pClosed))}
+$("p-tog").addEventListener("click",()=>{pClosed=!pClosed;try{localStorage.setItem("julegaversync-plist",pClosed?"1":"0")}catch{};applyPList()});
+applyPList();
 $("q").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();renderPeople()});
 function renderPeople(){
   $("fams").innerHTML=[...new Set(D.people.map(p=>p.family).filter(Boolean))].sort(cmp).map(f=>`<option value="${esc(f)}"></option>`).join("");
@@ -574,6 +607,25 @@ function card(p,occ){
     ${histLine}
   </article>`;
 }
+/* Skjul/vis enkeltfamilier (Gaver- og Pakker-fanen). Bare visning på denne enheten. */
+let famClosed={};try{famClosed=JSON.parse(localStorage.getItem("julegaversync-familier")||"{}")||{}}catch{}
+const famKey=(view,f)=>view+":"+f;
+const famIsClosed=(view,f)=>!!famClosed[famKey(view,f)];
+function famSave(){try{localStorage.setItem("julegaversync-familier",JSON.stringify(famClosed))}catch{}}
+function famInfo(ps,occ){
+  const n=ps.length,kj=ps.filter(p=>pAll(p,occ,g=>g.k)).length,pk=ps.filter(p=>pAll(p,occ,g=>g.k&&g.p)).length,dn=ps.filter(p=>pDone(p,occ)).length;
+  if(n&&dn===n)return {txt:"alle levert ✓",cls:"fdone"};
+  if(n&&pk===n)return {txt:"alle pakket 🎁",cls:"fready"};
+  return {txt:`${kj} av ${n} kjøpt`+(pk?` · ${pk} pakket`:"")+(dn?` · ${dn} levert`:""),cls:""};
+}
+const famHead=(view,f,ps,occ,custom)=>{const c=famIsClosed(view,f),fi=custom||famInfo(ps,occ),info=fi.txt;return `<h3 class="fh ${fi.cls}"><button type="button" class="fhb" data-fam="${esc(famKey(view,f))}" aria-expanded="${!c}"><span>${esc(f)}</span> <small>${info}</small><span class="arr" aria-hidden="true">${c?"▸":"▾"}</span></button></h3>`};
+const famCtl=view=>`<div class="famctl"><button type="button" class="lbtn" data-famall="${view}:close">Skjul alle familier</button><button type="button" class="lbtn" data-famall="${view}:open">Vis alle familier</button></div>`;
+function famClick(e,render){
+  const b=e.target.closest("[data-fam]"),a=e.target.closest("[data-famall]");
+  if(b){const k=b.dataset.fam;if(famClosed[k])delete famClosed[k];else famClosed[k]=true;famSave();render();const nb=[...document.querySelectorAll("[data-fam]")].find(x=>x.dataset.fam===k);if(nb)nb.focus();return true}
+  if(a){const [view,what]=a.dataset.famall.split(":");const fams=[...new Set(D.people.map(famOf))];for(const f of fams){if(what==="close")famClosed[famKey(view,f)]=true;else delete famClosed[famKey(view,f)]}famSave();render();return true}
+  return false;
+}
 /* Skjul/vis hele seksjoner (Julegaver, Bursdager). Bare visning på denne enheten – lagres ikke i dataene og synkroniseres ikke. */
 let closed={};try{closed=JSON.parse(localStorage.getItem("julegaversync-lukket")||"{}")||{}}catch{}
 const secHead=(key,title,count)=>`<div class="sech"><h2>${title}${closed[key]?` <span class="hint">${count}</span>`:""}</h2><button type="button" data-sec="${key}" aria-expanded="${!closed[key]}">${closed[key]?"Vis":"Skjul"}</button></div>`;
@@ -589,7 +641,8 @@ function renderGifts(){
     if(!closed.jul){
     h+=`<p class="hint">${sj.done} av ${sj.n} ferdige. Velg gave fra ønskelisten; «Hva ble kjøpt» fylles ut av seg selv, men du kan skrive over.</p>`;
     const fams=byFamily(jul.filter(p=>vis(p,"jul")));
-    h+=jul.length?(fams.length?fams.map(([f,ps])=>`<h3 class="fh">${esc(f)}</h3><div class="cards">${ps.map(p=>card(p,"jul")).join("")}</div>`).join(""):`<p class="empty">Alle julegavene er ferdige! 🎄</p>`):`<p class="empty">Ingen har krysset av for julegave.</p>`;
+    h+=jul.length&&fams.length>1?famCtl("gave"):"";
+    h+=jul.length?(fams.length?fams.map(([f,ps])=>famHead("gave",f,ps,"jul")+(famIsClosed("gave",f)?"":`<div class="cards">${ps.map(p=>card(p,"jul")).join("")}</div>`)).join(""):`<p class="empty">Alle julegavene er ferdige! 🎄</p>`):`<p class="empty">Ingen har krysset av for julegave.</p>`;
     }
     h+=`</section>`;
     const sb=sums("bday");
@@ -603,6 +656,41 @@ function renderGifts(){
   }
   keep(()=>{$("g-body").innerHTML=h});
 }
+/* ---------- ØNSKER-fanen (intern id «pakk»): kompakt oversikt over ønsker og valgte gaver ---------- */
+let kFilter="alle";try{kFilter=localStorage.getItem("julegaversync-onskefilter")||"alle"}catch{}
+const gChosen=g=>(g.what||"").trim()||(g.choice&&g.choice!=="__annet"?g.choice:"");
+const K_FILTERS=[["alle","Alle"],["open","Ikke bestemt"],["chosen","Bestemt"]];
+const pOpen=(p,occ)=>giftsOf(p.id,occ).some(g=>!gChosen(g));
+const gStatusTxt=g=>gDone(g)?"levert":g.k&&g.p?"pakket":g.k?"kjøpt":"skal kjøpes";
+function wishRow(p,occ){
+  const gs=giftsOf(p.id,occ),chosen=gs.filter(gChosen),open=gs.find(g=>!gChosen(g)),used=new Set(chosen.map(gChosen));
+  const ch=chosen.map(g=>`<span class="wg${g.k?" bought":""}">✓ ${esc(gChosen(g))}${g.price!=null?` · ${kr(g.price)}`:""} <small>${gStatusTxt(g)}</small>${g.k?"":`<button type="button" class="wx" data-wclear="${g.id}" aria-label="Angre valget ${esc(gChosen(g))} for ${esc(p.name)}">✕</button>`}</span>`).join("");
+  const ws=open?p.wishes.filter(w=>!used.has(w)).map(w=>`<button type="button" class="wb" data-wish="${esc(w)}" data-wg="${open.id}" title="Velg som gave til ${esc(p.name)}">${esc(w)}</button>`).join(""):"";
+  const none=open&&!p.wishes.length?`<span class="hint">Ingen ønsker lagt inn</span>`:"";
+  return `<div class="wr"><b class="wn">${esc(p.name)}</b><div class="wc">${ch}${ws}${none}</div></div>`;
+}
+function renderPakk(){
+  const jul=D.people.filter(p=>p.jul),bd=D.people.filter(p=>p.bday).sort((a,b)=>bKey(a)-bKey(b)||cmp(a.name,b.name));
+  const items=[...jul.map(p=>[p,"jul"]),...bd.map(p=>[p,"bday"])];
+  if(!K_FILTERS.some(([k])=>k===kFilter))kFilter="alle";
+  const show=(p,occ)=>kFilter==="alle"||(kFilter==="open"?pOpen(p,occ):!pOpen(p,occ));
+  $("k-filter").innerHTML=K_FILTERS.map(([k,l])=>`<button type="button" data-kf="${k}" aria-pressed="${kFilter===k}">${l} <small>${items.filter(([p,o])=>k==="alle"||(k==="open"?pOpen(p,o):!pOpen(p,o))).length}</small></button>`).join("");
+  const info=(ps,occ)=>{const n=ps.length,d=ps.filter(p=>!pOpen(p,occ)).length;return n&&d===n?{txt:"alle bestemt ✓",cls:"fdone"}:{txt:`${d} av ${n} bestemt`,cls:""}};
+  const sec=(title,occ,groups)=>{const parts=groups.map(([f,ps])=>{const rows=ps.filter(p=>show(p,occ)).map(p=>wishRow(p,occ));
+    return rows.length?(f?famHead("pakk",f,ps,occ,info(ps,occ))+(famIsClosed("pakk",f)?"":`<div class="pkl">${rows.join("")}</div>`):`<div class="pkl">${rows.join("")}</div>`):""}).join("");
+    return parts?`<section class="sec"><h2>${title}</h2>${parts}</section>`:""};
+  let h=items.length?(byFamily(jul).length>1?famCtl("pakk"):"")+sec("Julegaver","jul",byFamily(jul))+sec("Bursdager","bday",[["",bd]]):`<p class="empty">Ingen personer ennå. Legg dem inn på Personer-fanen først.</p>`;
+  if(!h)h=`<p class="empty">Ingen i denne gruppen.</p>`;
+  keep(()=>{$("k-body").innerHTML=h});
+}
+$("k-filter").addEventListener("click",e=>{const b=e.target.closest("[data-kf]");if(!b)return;kFilter=b.dataset.kf;try{localStorage.setItem("julegaversync-onskefilter",kFilter)}catch{};renderPakk()});
+$("k-body").addEventListener("click",e=>{
+  if(famClick(e,renderPakk))return;
+  const w=e.target.closest("[data-wish]"),x=e.target.closest("[data-wclear]");
+  if(w){const g=gift(w.dataset.wg);if(!g)return;const v=w.dataset.wish,p=person(g.pid);g.choice=v;if(!(g.what||"").trim())g.what=v;g.u=T();
+    save();renderCounts();renderPakk();setStatus(`«${v}» er valgt som gave til ${p?p.name:""}`);return}
+  if(x){const g=gift(x.dataset.wclear);if(!g||g.k)return;g.choice="";g.what="";g.u=T();save();renderCounts();renderPakk();setStatus("Valget er angret")}
+});
 function gift(id){return D.gifts.find(g=>g.id===id)}
 $("g-body").addEventListener("input",e=>{
   const el=e.target,g=gift(el.dataset.g);if(!g)return;const f=el.dataset.f;
@@ -626,6 +714,7 @@ $("g-body").addEventListener("change",e=>{
 });
 $("g-body").addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.hd){if(d.open)histOpen.add(d.dataset.hd);else histOpen.delete(d.dataset.hd)}},true);
 $("g-body").addEventListener("click",e=>{
+  if(famClick(e,renderGifts))return;
   const a=e.target.closest("[data-addg]"),r=e.target.closest("[data-rmg]"),sc=e.target.closest("[data-sec]");
   if(sc){const k=sc.dataset.sec;closed[k]=!closed[k];try{localStorage.setItem("julegaversync-lukket",JSON.stringify(closed))}catch{};renderGifts();const b=document.querySelector(`[data-sec="${k}"]`);if(b)b.focus();return}
   if(a){const g=newGift(a.dataset.addg,a.dataset.occ);D.gifts.push(g);save();renderGifts();$("gc-"+g.id).focus();return}
@@ -1050,7 +1139,7 @@ if(configured()){
   else if(syncOn()&&token())syncNow(!!afterLogin);
 }
 if(!configured()||!SY.fileId)$("syncbox").open=!!afterLogin;
-let t0="pers";try{const t=localStorage.getItem("julegaversync-fane");if(["pers","gave","mat"].includes(t))t0=t}catch{}
+let t0="pers";try{const t=localStorage.getItem("julegaversync-fane");if(["pers","gave","pakk","mat"].includes(t))t0=t}catch{}
 if(!D.people.length&&t0==="gave")t0="pers";
 setTab(t0);
 }
