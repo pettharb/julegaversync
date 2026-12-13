@@ -278,8 +278,9 @@ details.more .body{padding:0 0 16px;display:grid;gap:10px}
 <!-- JULEMAT -->
 <section id="v-pakk" role="tabpanel" aria-labelledby="tb-pakk" hidden>
   <h2 style="font-size:26px;margin:4px 0 4px">Ønsker</h2>
-  <p class="hint" style="margin:0 0 10px">Trykk på et ønske for å velge det som gave. Da står det også på Gaver-fanen. Er gaven bestemt, står bare den. ✕ angrer valget.</p>
+  <p class="hint" style="margin:0 0 10px">Trykk på et ønske for å velge det som gave. Da står det også på Gaver-fanen. Er gaven bestemt, står bare den. ✕ angrer valget. Det som er kjøpt, vises bare når «Vis kjøpte» er på.</p>
   <div class="pkf" id="k-filter" role="group" aria-label="Vis"></div>
+  <div class="pkf"><span class="chk"><input type="checkbox" id="k-bought"><label for="k-bought">Vis kjøpte</label></span></div>
   <div id="k-body"></div>
 </section>
 <section id="v-mat" role="tabpanel" aria-labelledby="tb-mat" hidden>
@@ -661,6 +662,9 @@ let kFilter="alle";try{kFilter=localStorage.getItem("julegaversync-onskefilter")
 const gChosen=g=>(g.what||"").trim()||(g.choice&&g.choice!=="__annet"?g.choice:"");
 const K_FILTERS=[["alle","Alle"],["open","Ikke bestemt"],["chosen","Bestemt"]];
 const pOpen=(p,occ)=>giftsOf(p.id,occ).some(g=>!gChosen(g));
+const pBought=(p,occ)=>{const gs=giftsOf(p.id,occ);return gs.length>0&&gs.every(g=>g.k)};   // alt er kjøpt
+let kBought=false;try{kBought=localStorage.getItem("julegaversync-onskekjopt")==="1"}catch{}
+const kMatch=(k,p,o)=>(k==="alle"||(k==="open"?pOpen(p,o):!pOpen(p,o)))&&(kBought||!pBought(p,o));
 const gStatusTxt=g=>gDone(g)?"levert":g.k&&g.p?"pakket":g.k?"kjøpt":"skal kjøpes";
 function wishRow(p,occ){
   const gs=giftsOf(p.id,occ),chosen=gs.filter(gChosen),open=gs.find(g=>!gChosen(g)),used=new Set(chosen.map(gChosen));
@@ -673,8 +677,8 @@ function renderPakk(){
   const jul=D.people.filter(p=>p.jul),bd=D.people.filter(p=>p.bday).sort((a,b)=>bKey(a)-bKey(b)||cmp(a.name,b.name));
   const items=[...jul.map(p=>[p,"jul"]),...bd.map(p=>[p,"bday"])];
   if(!K_FILTERS.some(([k])=>k===kFilter))kFilter="alle";
-  const show=(p,occ)=>kFilter==="alle"||(kFilter==="open"?pOpen(p,occ):!pOpen(p,occ));
-  $("k-filter").innerHTML=K_FILTERS.map(([k,l])=>`<button type="button" data-kf="${k}" aria-pressed="${kFilter===k}">${l} <small>${items.filter(([p,o])=>k==="alle"||(k==="open"?pOpen(p,o):!pOpen(p,o))).length}</small></button>`).join("");
+  const show=(p,occ)=>kMatch(kFilter,p,occ);
+  $("k-filter").innerHTML=K_FILTERS.map(([k,l])=>`<button type="button" data-kf="${k}" aria-pressed="${kFilter===k}">${l} <small>${items.filter(([p,o])=>kMatch(k,p,o)).length}</small></button>`).join("");
   const info=(ps,occ)=>{const n=ps.length,d=ps.filter(p=>!pOpen(p,occ)).length;return n&&d===n?{txt:"alle bestemt ✓",cls:"fdone"}:{txt:`${d} av ${n} bestemt`,cls:""}};
   const sec=(title,occ,groups)=>{const parts=groups.map(([f,ps])=>{const rows=ps.filter(p=>show(p,occ)).map(p=>wishRow(p,occ));
     return rows.length?(f?famHead("pakk",f,ps,occ,info(ps,occ))+(famIsClosed("pakk",f)?"":`<div class="pkl">${rows.join("")}</div>`):`<div class="pkl">${rows.join("")}</div>`):""}).join("");
@@ -683,6 +687,8 @@ function renderPakk(){
   if(!h)h=`<p class="empty">Ingen i denne gruppen.</p>`;
   keep(()=>{$("k-body").innerHTML=h});
 }
+$("k-bought").checked=kBought;
+$("k-bought").addEventListener("change",e=>{kBought=e.target.checked;try{localStorage.setItem("julegaversync-onskekjopt",kBought?"1":"0")}catch{};renderPakk()});
 $("k-filter").addEventListener("click",e=>{const b=e.target.closest("[data-kf]");if(!b)return;kFilter=b.dataset.kf;try{localStorage.setItem("julegaversync-onskefilter",kFilter)}catch{};renderPakk()});
 $("k-body").addEventListener("click",e=>{
   if(famClick(e,renderPakk))return;
