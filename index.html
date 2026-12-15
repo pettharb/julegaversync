@@ -17,14 +17,14 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <style>
 /* VOICE: a family's Christmas notebook, practical and calm.
-   IDEA: one card per person; amber stripe when bought, green dashed stripe when bought and wrapped, solid green when also delivered.
+   IDEA: one card per person. One status scale everywhere: white (not chosen) -> blue (chosen) -> amber (bought) -> green dashed (wrapped) -> green (delivered). Family names take the colour of the step everyone has reached.
    COLOUR and TYPE: Christmas red on warm white, green only for «Ferdig», amber for over budget; Fredoka headings, Nunito Sans text (same family as Selskapsplanleggeren).
    LAYOUT: three tabs (Personer, Gaver, Julemat); sums as tiles on top of each tab. */
 :root{color-scheme:light dark;
   --bg:light-dark(#fff,#1a1112);--panel:light-dark(#fbf2f0,#261a1b);--card:light-dark(#fff,#2a1d1e);
   --ink:light-dark(#2a1a1a,#f5eaea);--mute:light-dark(#74605d,#c2aaa7);--line:light-dark(#efdcd8,#47322f);
   --acc:light-dark(#b0141f,#ff7b7b);--accInk:light-dark(#fff,#1a0b0c);--red:light-dark(#b45309,#ffb066);
-  --ok:light-dark(#1d7a3e,#5fd88a);--okbg:light-dark(#e3f4e8,#173524);--gold:light-dark(#8a5a00,#f0c35a);
+  --ok:light-dark(#1d7a3e,#5fd88a);--okbg:light-dark(#e3f4e8,#173524);--gold:light-dark(#8a5a00,#f0c35a);--info:light-dark(#1f5fa6,#86b9f2);--infobg:light-dark(#e7f0fb,#172a40);
   --fh:"Fredoka","Trebuchet MS",system-ui,sans-serif;--fb:"Nunito Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--fb);overflow-x:clip}
@@ -106,8 +106,9 @@ ul.pl li.fam{display:block;padding:16px 4px 4px;font:600 18px var(--fh);color:va
 .fhb{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;min-height:40px;font:inherit;color:inherit;border-radius:8px}
 .fhb small{font:600 13px var(--fb);color:var(--mute)}.fhb .arr{margin-left:auto;font-size:18px;color:var(--mute)}
 .fhb:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.fh.fdone .fhb,.fh.fdone .fhb small{color:var(--ok)}.fh.fready .fhb,.fh.fready .fhb small{color:var(--gold)}
+.fh.fdone .fhb,.fh.fdone .fhb small{color:var(--ok)}.fh.fready .fhb,.fh.fready .fhb small{color:var(--ok)}.fh.fbought .fhb,.fh.fbought .fhb small{color:var(--gold)}.fh.fchosen .fhb,.fh.fchosen .fhb small{color:var(--info)}
 .famctl{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.gctl{align-items:center;gap:6px 14px;margin:0 0 6px}.famb{display:flex;flex-wrap:wrap;gap:6px}.famb:empty{display:none}
 .pkf{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}
 .pkf button{font:600 14px var(--fb);min-height:38px;padding:4px 12px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 .pkf button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
@@ -115,11 +116,18 @@ ul.pl li.fam{display:block;padding:16px 4px 4px;font:600 18px var(--fh);color:va
 .pkl{border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
 .wr{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;padding:7px 12px;border-top:1px solid var(--line)}.wr:first-child{border-top:0}
 .wn{flex:0 0 8.5em;font-size:15px}
+.wn a,.pc h3 a{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.wn a:hover,.pc h3 a:hover{text-decoration-color:currentColor}
+.wr.flash{outline:3px solid var(--info);outline-offset:-3px;border-radius:8px}
+.pc.flash{outline:3px solid var(--info);outline-offset:2px}
 .wc{flex:1 1 220px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-width:0}
 .wb{font:600 13px var(--fb);min-height:32px;padding:3px 11px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-align:left}
 .wb:hover{border-color:var(--acc)}.wb:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
-.wg{display:inline-flex;align-items:center;gap:6px;font:700 13px var(--fb);min-height:32px;padding:3px 4px 3px 11px;border-radius:99px;background:var(--okbg);color:var(--ok);border:1.5px solid var(--ok)}
-.wg.bought{padding-right:11px}.wg small{font-weight:600;color:var(--mute)}
+.wg{display:inline-flex;align-items:center;gap:6px;font:700 13px var(--fb);min-height:32px;padding:3px 4px 3px 11px;border-radius:99px;background:var(--infobg);color:var(--info);border:1.5px solid var(--info)}
+.wg.nox{padding-right:11px}
+.wg.s-bought{background:light-dark(#fbf1dc,#33280f);color:var(--gold);border-color:var(--gold)}
+.wg.s-ready{background:var(--okbg);color:var(--ok);border:1.5px dashed var(--ok)}
+.wg.s-done{background:var(--okbg);color:var(--ok);border-color:var(--ok)}.wg small{font-weight:600;color:var(--mute)}
 .wx{all:unset;cursor:pointer;width:26px;height:26px;display:grid;place-items:center;border-radius:99px;color:var(--mute)}.wx:hover{background:var(--card)}.wx:focus-visible{outline:3px solid var(--acc)}
 @media(max-width:520px){.wn{flex-basis:100%}}
 @media(max-width:420px){.tabs button{font-size:15px;padding:12px 1px}.tabs small{font-size:11px}}
@@ -140,6 +148,7 @@ ul.pl li.fam{display:block;padding:16px 4px 4px;font:600 18px var(--fh);color:va
 .pc.bought{border-color:var(--gold);box-shadow:inset 6px 0 0 var(--gold)}
 .pc.ready{border-color:var(--ok);border-style:dashed;box-shadow:inset 6px 0 0 var(--ok)}
 .pc.bought .badge{background:var(--gold);color:var(--bg)}
+.pc.chosen{border-color:var(--info);box-shadow:inset 6px 0 0 var(--info)}.pc.chosen .badge{background:var(--info);color:var(--bg)}
 .pc.ready .badge{background:var(--ok);color:var(--bg)}
 .pc header{display:flex;justify-content:space-between;gap:10px;align-items:start}
 .pc h3{font-size:20px}
@@ -265,12 +274,15 @@ details.more .body{padding:0 0 16px;display:grid;gap:10px}
   <div class="tiles" id="g-tiles"></div>
   <div class="bar">
     <span class="prog" id="g-prog"></span>
-    <span class="chk"><input type="checkbox" id="hide-done"><label for="hide-done">Skjul pakkede</label></span>
     <span class="chk"><input type="checkbox" id="r-more"><label for="r-more">Ønsker og størrelser i rapporten</label></span>
     <span class="chk"><input type="checkbox" id="r-hist"><label for="r-hist">Tidligere gaver i rapporten</label></span>
     <button class="btn" id="g-pdf" type="button">Lagre rapport (PDF)</button>
     <button class="btn ghost" id="g-copy" type="button">Kopier som tekst</button>
     <span class="hint" id="g-copied" aria-live="polite"></span>
+  </div>
+  <div class="famctl gctl" id="g-ctl"><span id="g-famb" class="famb"></span>
+    <span class="chk"><input type="checkbox" id="hide-bought"><label for="hide-bought">Skjul kjøpte</label></span>
+    <span class="chk"><input type="checkbox" id="hide-done"><label for="hide-done">Skjul pakkede</label></span>
   </div>
   <div id="g-body"></div>
 </section>
@@ -278,9 +290,8 @@ details.more .body{padding:0 0 16px;display:grid;gap:10px}
 <!-- JULEMAT -->
 <section id="v-pakk" role="tabpanel" aria-labelledby="tb-pakk" hidden>
   <h2 style="font-size:26px;margin:4px 0 4px">Ønsker</h2>
-  <p class="hint" style="margin:0 0 10px">Trykk på et ønske for å velge det som gave. Da står det også på Gaver-fanen. Er gaven bestemt, står bare den. ✕ angrer valget. Det som er kjøpt, vises bare når «Vis kjøpte» er på.</p>
+  <p class="hint" style="margin:0 0 10px">Trykk på et navn for å gå til personen på Gaver-fanen. Trykk på et ønske for å velge det som gave. Da står det også på Gaver-fanen. Er gaven bestemt, står bare den. ✕ angrer valget. Bestemt og Kjøpt er hver sin gruppe: en kjøpt gave står bare under Kjøpt. «Ikke kjøpt» viser både ikke bestemt og bestemt.</p>
   <div class="pkf" id="k-filter" role="group" aria-label="Vis"></div>
-  <div class="pkf"><span class="chk"><input type="checkbox" id="k-bought"><label for="k-bought">Vis kjøpte</label></span></div>
   <div id="k-body"></div>
 </section>
 <section id="v-mat" role="tabpanel" aria-labelledby="tb-mat" hidden>
@@ -557,6 +568,9 @@ $("plist").addEventListener("click",e=>{
 /* ---------- GAVER ---------- */
 let hideDone=false;try{hideDone=localStorage.getItem("julegaversync-skjul")==="1";$("r-more").checked=localStorage.getItem("julegaversync-rmore")==="1"}catch{}
 $("hide-done").checked=hideDone;
+let hideBought=false;try{hideBought=localStorage.getItem("julegaversync-skjulkjopt")==="1"}catch{}
+$("hide-bought").checked=hideBought;
+$("hide-bought").addEventListener("change",e=>{hideBought=e.target.checked;try{localStorage.setItem("julegaversync-skjulkjopt",hideBought?"1":"0")}catch{};renderGifts()});
 $("hide-done").addEventListener("change",e=>{hideDone=e.target.checked;try{localStorage.setItem("julegaversync-skjul",hideDone?"1":"0")}catch{};renderGifts()});
 $("r-more").addEventListener("change",e=>{try{localStorage.setItem("julegaversync-rmore",e.target.checked?"1":"0")}catch{}});
 try{$("r-hist").checked=localStorage.getItem("julegaversync-rhist")==="1"}catch{}
@@ -593,14 +607,15 @@ function budLine(p,occ){
 function card(p,occ){
   const gs=giftsOf(p.id,occ),done=pDone(p,occ),nd=gs.filter(gDone).length;
   const ready=!done&&pAll(p,occ,g=>g.k&&g.p),bought=!done&&!ready&&pAll(p,occ,g=>g.k);
-  const st=done?"done":ready?"ready":bought?"bought":"";
-  const badge=done?"Ferdig ✓":ready?(gs.length>1?"Pakkene er klare til levering 🎁":"Pakken er klar til levering 🎁"):bought?"Kjøpt – må pakkes":gs.length>1?`${nd} av ${gs.length} klare`:"Ikke kjøpt";
+  const chosen=!done&&!ready&&!bought&&pAll(p,occ,g=>!!gChosen(g));
+  const st=done?"done":ready?"ready":bought?"bought":chosen?"chosen":"";
+  const badge=done?"Ferdig ✓":ready?(gs.length>1?"Pakkene er klare til levering 🎁":"Pakken er klar til levering 🎁"):bought?"Kjøpt – må pakkes":chosen?"Bestemt – må kjøpes":gs.length>1?`${nd} av ${gs.length} klare`:"Ikke kjøpt";
   const meta=[];const sz=sizeText(p);if(sz)meta.push(`<b>Str.</b> ${esc(sz)}`);if(p.note)meta.push(esc(p.note));
   const hs=histFor(p,occ),hk=p.id+"-"+occ;
   const histLine=hs.length?`<details class="histd" data-hd="${hk}" ${histOpen.has(hk)?"open":""}><summary>Tidligere ${occ==="bday"?"bursdagsgaver":"gaver"} (${hs.length} år)</summary><ul>${hs.map(e=>`<li><b>${esc(e.t)}:</b> ${histItems(e.items)} · sum ${kr(histSum(e.items))}</li>`).join("")}</ul></details>`:"";
   const sub=occ==="bday"?esc(bdLabel(p))+(p.family?" · "+esc(p.family):""):"";
   return `<article class="pc ${st}" data-pid="${p.id}" data-occ="${occ}">
-    <header><div><h3>${esc(p.name)}</h3>${sub?`<div class="sub">${sub}</div>`:""}</div><span class="badge">${badge}</span></header>
+    <header><div><h3><a href="#" data-gowish="${p.id}" data-occ="${occ}" title="Vis ønskene til ${esc(p.name)} på Ønsker-fanen">${esc(p.name)}</a></h3>${sub?`<div class="sub">${sub}</div>`:""}</div><span class="badge">${badge}</span></header>
     ${meta.length?`<div class="meta">${meta.join(" · ")}</div>`:""}
     <div class="bud" id="bud-${occ}-${p.id}">${budLine(p,occ)}</div>
     ${gs.map(g=>giftLine(p,g,gs.length>1)).join("")}
@@ -613,14 +628,16 @@ let famClosed={};try{famClosed=JSON.parse(localStorage.getItem("julegaversync-fa
 const famKey=(view,f)=>view+":"+f;
 const famIsClosed=(view,f)=>!!famClosed[famKey(view,f)];
 function famSave(){try{localStorage.setItem("julegaversync-familier",JSON.stringify(famClosed))}catch{}}
-function famInfo(ps,occ){
-  const n=ps.length,kj=ps.filter(p=>pAll(p,occ,g=>g.k)).length,pk=ps.filter(p=>pAll(p,occ,g=>g.k&&g.p)).length,dn=ps.filter(p=>pDone(p,occ)).length;
-  if(n&&dn===n)return {txt:"alle levert ✓",cls:"fdone"};
-  if(n&&pk===n)return {txt:"alle pakket 🎁",cls:"fready"};
-  return {txt:`${kj} av ${n} kjøpt`+(pk?` · ${pk} pakket`:"")+(dn?` · ${dn} levert`:""),cls:""};
+const STAGE_TXT=["ikke bestemt","bestemt","kjøpt","pakket","levert"],STAGE_CLS=["","fchosen","fbought","fready","fdone"];
+function famInfo(ps,occ){   // hver person telles i nøyaktig ett trinn: det laveste trinnet blant gavene hans/hennes
+  const c=[0,0,0,0,0];ps.forEach(p=>c[pStage(p,occ)]++);
+  const lo=c.findIndex(x=>x>0);if(lo<0)return {txt:"",cls:""};
+  if(c[lo]===ps.length)return {txt:["ingen bestemt ennå","alle bestemt","alle kjøpt","alle pakket 🎁","alle levert ✓"][lo],cls:STAGE_CLS[lo]};
+  return {txt:c.map((x,k)=>x?`${x} ${STAGE_TXT[k]}`:"").filter(Boolean).join(" · "),cls:STAGE_CLS[lo]};
 }
 const famHead=(view,f,ps,occ,custom)=>{const c=famIsClosed(view,f),fi=custom||famInfo(ps,occ),info=fi.txt;return `<h3 class="fh ${fi.cls}"><button type="button" class="fhb" data-fam="${esc(famKey(view,f))}" aria-expanded="${!c}"><span>${esc(f)}</span> <small>${info}</small><span class="arr" aria-hidden="true">${c?"▸":"▾"}</span></button></h3>`};
-const famCtl=view=>`<div class="famctl"><button type="button" class="lbtn" data-famall="${view}:close">Skjul alle familier</button><button type="button" class="lbtn" data-famall="${view}:open">Vis alle familier</button></div>`;
+const famBtns=view=>`<button type="button" class="lbtn" data-famall="${view}:close">Skjul alle familier</button><button type="button" class="lbtn" data-famall="${view}:open">Vis alle familier</button>`;
+const famCtl=view=>`<div class="famctl">${famBtns(view)}</div>`;
 function famClick(e,render){
   const b=e.target.closest("[data-fam]"),a=e.target.closest("[data-famall]");
   if(b){const k=b.dataset.fam;if(famClosed[k])delete famClosed[k];else famClosed[k]=true;famSave();render();const nb=[...document.querySelectorAll("[data-fam]")].find(x=>x.dataset.fam===k);if(nb)nb.focus();return true}
@@ -632,9 +649,10 @@ let closed={};try{closed=JSON.parse(localStorage.getItem("julegaversync-lukket")
 const secHead=(key,title,count)=>`<div class="sech"><h2>${title}${closed[key]?` <span class="hint">${count}</span>`:""}</h2><button type="button" data-sec="${key}" aria-expanded="${!closed[key]}">${closed[key]?"Vis":"Skjul"}</button></div>`;
 function renderGifts(){
   renderGiftTiles();
-  const vis=(p,occ)=>!hideDone||!pAll(p,occ,g=>g.k&&g.p);   // skjuler alt som er kjøpt og pakket (også levert)
+  const vis=(p,occ)=>(!hideDone||!pAll(p,occ,g=>g.k&&g.p))&&(!hideBought||pStage(p,occ)<2);   // «Skjul pakkede» skjuler alt som er kjøpt og pakket, «Skjul kjøpte» alt som er kjøpt (også pakket/levert)
   const jul=D.people.filter(p=>p.jul),bd=D.people.filter(p=>p.bday).sort((a,b)=>bKey(a)-bKey(b)||cmp(a.name,b.name));
   let h="";
+  $("g-famb").innerHTML=!closed.jul&&byFamily(jul).length>1?famBtns("gave"):"";   // knappene står på samme rad som «Skjul kjøpte»/«Skjul pakkede»
   if(!D.people.length){h=`<p class="empty">Legg inn personer på Personer-fanen først. Da dukker de opp her.</p>`}
   else{
     const sj=sums("jul");
@@ -642,7 +660,6 @@ function renderGifts(){
     if(!closed.jul){
     h+=`<p class="hint">${sj.done} av ${sj.n} ferdige. Velg gave fra ønskelisten; «Hva ble kjøpt» fylles ut av seg selv, men du kan skrive over.</p>`;
     const fams=byFamily(jul.filter(p=>vis(p,"jul")));
-    h+=jul.length&&fams.length>1?famCtl("gave"):"";
     h+=jul.length?(fams.length?fams.map(([f,ps])=>famHead("gave",f,ps,"jul")+(famIsClosed("gave",f)?"":`<div class="cards">${ps.map(p=>card(p,"jul")).join("")}</div>`)).join(""):`<p class="empty">Alle julegavene er ferdige! 🎄</p>`):`<p class="empty">Ingen har krysset av for julegave.</p>`;
     }
     h+=`</section>`;
@@ -660,18 +677,18 @@ function renderGifts(){
 /* ---------- ØNSKER-fanen (intern id «pakk»): kompakt oversikt over ønsker og valgte gaver ---------- */
 let kFilter="alle";try{kFilter=localStorage.getItem("julegaversync-onskefilter")||"alle"}catch{}
 const gChosen=g=>(g.what||"").trim()||(g.choice&&g.choice!=="__annet"?g.choice:"");
-const K_FILTERS=[["alle","Alle"],["open","Ikke bestemt"],["chosen","Bestemt"]];
-const pOpen=(p,occ)=>giftsOf(p.id,occ).some(g=>!gChosen(g));
-const pBought=(p,occ)=>{const gs=giftsOf(p.id,occ);return gs.length>0&&gs.every(g=>g.k)};   // alt er kjøpt
-let kBought=false;try{kBought=localStorage.getItem("julegaversync-onskekjopt")==="1"}catch{}
-const kMatch=(k,p,o)=>(k==="alle"||(k==="open"?pOpen(p,o):!pOpen(p,o)))&&(kBought||!pBought(p,o));
+const lineStage=g=>gDone(g)?4:g.k&&g.p?3:g.k?2:gChosen(g)?1:0;   // 0 ikke bestemt · 1 bestemt · 2 kjøpt · 3 pakket · 4 levert
+const pStage=(p,occ)=>{const gs=giftsOf(p.id,occ);return gs.length?Math.min(...gs.map(lineStage)):0};
+const K_FILTERS=[["alle","Alle"],["notbought","Ikke kjøpt"],["open","Ikke bestemt"],["chosen","Bestemt"],["bought","Kjøpt"]];
+const kStage=(p,occ)=>Math.min(pStage(p,occ),2);   // 0 ikke bestemt · 1 bestemt (ikke kjøpt) · 2 kjøpt
+const kMatch=(k,p,o)=>k==="alle"||(k==="notbought"?kStage(p,o)<2:kStage(p,o)===["open","chosen","bought"].indexOf(k));   // Ikke kjøpt = ikke bestemt + bestemt
 const gStatusTxt=g=>gDone(g)?"levert":g.k&&g.p?"pakket":g.k?"kjøpt":"skal kjøpes";
 function wishRow(p,occ){
   const gs=giftsOf(p.id,occ),chosen=gs.filter(gChosen),open=gs.find(g=>!gChosen(g)),used=new Set(chosen.map(gChosen));
-  const ch=chosen.map(g=>`<span class="wg${g.k?" bought":""}">✓ ${esc(gChosen(g))}${g.price!=null?` · ${kr(g.price)}`:""} <small>${gStatusTxt(g)}</small>${g.k?"":`<button type="button" class="wx" data-wclear="${g.id}" aria-label="Angre valget ${esc(gChosen(g))} for ${esc(p.name)}">✕</button>`}</span>`).join("");
+  const ch=chosen.map(g=>`<span class="wg ${gDone(g)?"s-done":g.k&&g.p?"s-ready":g.k?"s-bought":"s-chosen"}${g.k?" nox":""}">✓ ${esc(gChosen(g))}${g.price!=null?` · ${kr(g.price)}`:""} <small>${gStatusTxt(g)}</small>${g.k?"":`<button type="button" class="wx" data-wclear="${g.id}" aria-label="Angre valget ${esc(gChosen(g))} for ${esc(p.name)}">✕</button>`}</span>`).join("");
   const ws=open?p.wishes.filter(w=>!used.has(w)).map(w=>`<button type="button" class="wb" data-wish="${esc(w)}" data-wg="${open.id}" title="Velg som gave til ${esc(p.name)}">${esc(w)}</button>`).join(""):"";
   const none=open&&!p.wishes.length?`<span class="hint">Ingen ønsker lagt inn</span>`:"";
-  return `<div class="wr"><b class="wn">${esc(p.name)}</b><div class="wc">${ch}${ws}${none}</div></div>`;
+  return `<div class="wr" data-pid="${p.id}" data-occ="${occ}"><b class="wn"><a href="#" data-goto="${p.id}" data-occ="${occ}" title="Vis ${esc(p.name)} på Gaver-fanen">${esc(p.name)}</a></b><div class="wc">${ch}${ws}${none}</div></div>`;
 }
 function renderPakk(){
   const jul=D.people.filter(p=>p.jul),bd=D.people.filter(p=>p.bday).sort((a,b)=>bKey(a)-bKey(b)||cmp(a.name,b.name));
@@ -679,7 +696,9 @@ function renderPakk(){
   if(!K_FILTERS.some(([k])=>k===kFilter))kFilter="alle";
   const show=(p,occ)=>kMatch(kFilter,p,occ);
   $("k-filter").innerHTML=K_FILTERS.map(([k,l])=>`<button type="button" data-kf="${k}" aria-pressed="${kFilter===k}">${l} <small>${items.filter(([p,o])=>kMatch(k,p,o)).length}</small></button>`).join("");
-  const info=(ps,occ)=>{const n=ps.length,d=ps.filter(p=>!pOpen(p,occ)).length;return n&&d===n?{txt:"alle bestemt ✓",cls:"fdone"}:{txt:`${d} av ${n} bestemt`,cls:""}};
+  const info=(ps,occ)=>{const c=[0,0,0];ps.forEach(p=>c[kStage(p,occ)]++);const lo=c.findIndex(x=>x>0);if(lo<0)return {txt:"",cls:""};
+    if(c[lo]===ps.length)return [{txt:"ingen bestemt ennå",cls:""},{txt:"alle bestemt",cls:"fchosen"},{txt:"alle kjøpt ✓",cls:"fdone"}][lo];
+    return {txt:c.map((x,k)=>x?`${x} ${STAGE_TXT[k]}`:"").filter(Boolean).join(" · "),cls:["","fchosen"][lo]}};
   const sec=(title,occ,groups)=>{const parts=groups.map(([f,ps])=>{const rows=ps.filter(p=>show(p,occ)).map(p=>wishRow(p,occ));
     return rows.length?(f?famHead("pakk",f,ps,occ,info(ps,occ))+(famIsClosed("pakk",f)?"":`<div class="pkl">${rows.join("")}</div>`):`<div class="pkl">${rows.join("")}</div>`):""}).join("");
     return parts?`<section class="sec"><h2>${title}</h2>${parts}</section>`:""};
@@ -687,11 +706,32 @@ function renderPakk(){
   if(!h)h=`<p class="empty">Ingen i denne gruppen.</p>`;
   keep(()=>{$("k-body").innerHTML=h});
 }
-$("k-bought").checked=kBought;
-$("k-bought").addEventListener("change",e=>{kBought=e.target.checked;try{localStorage.setItem("julegaversync-onskekjopt",kBought?"1":"0")}catch{};renderPakk()});
 $("k-filter").addEventListener("click",e=>{const b=e.target.closest("[data-kf]");if(!b)return;kFilter=b.dataset.kf;try{localStorage.setItem("julegaversync-onskefilter",kFilter)}catch{};renderPakk()});
+/* Navnet på Gaver-kortet: hopp til ønskene på Ønsker-fanen. Åpner familien og bytter til «Alle» hvis filteret skjuler personen. */
+function goWish(pid,occ){
+  const p=person(pid);if(!p)return;let note="";
+  if(occ==="jul"&&famIsClosed("pakk",famOf(p))){delete famClosed[famKey("pakk",famOf(p))];famSave()}
+  if(!kMatch(kFilter,p,occ)){kFilter="alle";try{localStorage.setItem("julegaversync-onskefilter","alle")}catch{};note=`Filteret er satt til «Alle», så du ser ${p.name}`}
+  setTab("pakk");
+  const r=document.querySelector(`#k-body .wr[data-pid="${CSS.escape(pid)}"][data-occ="${occ}"]`);
+  if(r){r.scrollIntoView({behavior:"smooth",block:"center"});r.classList.add("flash");setTimeout(()=>r.classList.remove("flash"),2000)}
+  if(note)setStatus(note);
+}
+/* Navnet på Ønsker-fanen: hopp til personen på Gaver-fanen. Åpner familie/seksjon og slår av filter som skjuler personen. */
+function goGift(pid,occ){
+  const p=person(pid);if(!p)return;const off=[];
+  if(closed[occ]){delete closed[occ];try{localStorage.setItem("julegaversync-lukket",JSON.stringify(closed))}catch{}}
+  if(occ==="jul"&&famIsClosed("gave",famOf(p))){delete famClosed[famKey("gave",famOf(p))];famSave()}
+  if(hideBought&&pStage(p,occ)>=2){hideBought=false;$("hide-bought").checked=false;try{localStorage.setItem("julegaversync-skjulkjopt","0")}catch{};off.push("«Skjul kjøpte»")}
+  if(hideDone&&pAll(p,occ,g=>g.k&&g.p)){hideDone=false;$("hide-done").checked=false;try{localStorage.setItem("julegaversync-skjul","0")}catch{};off.push("«Skjul pakkede»")}
+  setTab("gave");
+  const c=document.querySelector(`#v-gave .pc[data-pid="${CSS.escape(pid)}"][data-occ="${occ}"]`);
+  if(c){c.scrollIntoView({behavior:"smooth",block:"center"});c.classList.add("flash");setTimeout(()=>c.classList.remove("flash"),2000)}
+  if(off.length)setStatus(`${off.join(" og ")} er slått av, så du ser ${p.name}`);
+}
 $("k-body").addEventListener("click",e=>{
   if(famClick(e,renderPakk))return;
+  const go=e.target.closest("[data-goto]");if(go){e.preventDefault();goGift(go.dataset.goto,go.dataset.occ);return}
   const w=e.target.closest("[data-wish]"),x=e.target.closest("[data-wclear]");
   if(w){const g=gift(w.dataset.wg);if(!g)return;const v=w.dataset.wish,p=person(g.pid);g.choice=v;if(!(g.what||"").trim())g.what=v;g.u=T();
     save();renderCounts();renderPakk();setStatus(`«${v}» er valgt som gave til ${p?p.name:""}`);return}
@@ -719,8 +759,10 @@ $("g-body").addEventListener("change",e=>{
     save();const p=person(g.pid);if(gDone(g)&&pDone(p,g.occ))setStatus(`${p.name} er ferdig ✓`);renderGifts()}
 });
 $("g-body").addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.hd){if(d.open)histOpen.add(d.dataset.hd);else histOpen.delete(d.dataset.hd)}},true);
+$("g-famb").addEventListener("click",e=>{famClick(e,renderGifts)});
 $("g-body").addEventListener("click",e=>{
   if(famClick(e,renderGifts))return;
+  const gw=e.target.closest("[data-gowish]");if(gw){e.preventDefault();goWish(gw.dataset.gowish,gw.dataset.occ);return}
   const a=e.target.closest("[data-addg]"),r=e.target.closest("[data-rmg]"),sc=e.target.closest("[data-sec]");
   if(sc){const k=sc.dataset.sec;closed[k]=!closed[k];try{localStorage.setItem("julegaversync-lukket",JSON.stringify(closed))}catch{};renderGifts();const b=document.querySelector(`[data-sec="${k}"]`);if(b)b.focus();return}
   if(a){const g=newGift(a.dataset.addg,a.dataset.occ);D.gifts.push(g);save();renderGifts();$("gc-"+g.id).focus();return}
