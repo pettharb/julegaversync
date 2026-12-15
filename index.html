@@ -116,6 +116,7 @@ ul.pl li.fam{display:block;padding:16px 4px 4px;font:600 18px var(--fh);color:va
 .pkl{border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
 .wr{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;padding:7px 12px;border-top:1px solid var(--line)}.wr:first-child{border-top:0}
 .wn{flex:0 0 8.5em;font-size:15px}
+.wd{display:block;font-weight:400;font-size:13px;color:var(--mute)}
 .wn a,.pc h3 a{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
 .wn a:hover,.pc h3 a:hover{text-decoration-color:currentColor}
 .wr.flash{outline:3px solid var(--info);outline-offset:-3px;border-radius:8px}
@@ -688,7 +689,7 @@ function wishRow(p,occ){
   const ch=chosen.map(g=>`<span class="wg ${gDone(g)?"s-done":g.k&&g.p?"s-ready":g.k?"s-bought":"s-chosen"}${g.k?" nox":""}">✓ ${esc(gChosen(g))}${g.price!=null?` · ${kr(g.price)}`:""} <small>${gStatusTxt(g)}</small>${g.k?"":`<button type="button" class="wx" data-wclear="${g.id}" aria-label="Angre valget ${esc(gChosen(g))} for ${esc(p.name)}">✕</button>`}</span>`).join("");
   const ws=open?p.wishes.filter(w=>!used.has(w)).map(w=>`<button type="button" class="wb" data-wish="${esc(w)}" data-wg="${open.id}" title="Velg som gave til ${esc(p.name)}">${esc(w)}</button>`).join(""):"";
   const none=open&&!p.wishes.length?`<span class="hint">Ingen ønsker lagt inn</span>`:"";
-  return `<div class="wr" data-pid="${p.id}" data-occ="${occ}"><b class="wn"><a href="#" data-goto="${p.id}" data-occ="${occ}" title="Vis ${esc(p.name)} på Gaver-fanen">${esc(p.name)}</a></b><div class="wc">${ch}${ws}${none}</div></div>`;
+  return `<div class="wr" data-pid="${p.id}" data-occ="${occ}"><b class="wn"><a href="#" data-goto="${p.id}" data-occ="${occ}" title="Vis ${esc(p.name)} på Gaver-fanen">${esc(p.name)}</a>${occ==="bday"?`<small class="wd">${esc(p.bdate?bdLabel(p).replace(/^Bursdag /,""):"dato ikke satt")}</small>`:""}</b><div class="wc">${ch}${ws}${none}</div></div>`;
 }
 function renderPakk(){
   const jul=D.people.filter(p=>p.jul),bd=D.people.filter(p=>p.bday).sort((a,b)=>bKey(a)-bKey(b)||cmp(a.name,b.name));
