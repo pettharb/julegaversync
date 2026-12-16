@@ -1,7 +1,7 @@
 // Julegaversync – service worker: gjør appen tilgjengelig uten nett.
 // Øk VERSION (i lag-app.py) når filene endres, så telefonen henter ny versjon.
 // Viktig: Google (innlogging, Drive, filvelger) går ALLTID rett til nettet og lagres aldri her.
-const VERSION = 'julegaversync-v16';
+const VERSION = 'julegaversync-v17';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 const CDN = ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
 const CACHE_HOSTS = ['cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];

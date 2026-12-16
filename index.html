@@ -650,7 +650,7 @@ let closed={};try{closed=JSON.parse(localStorage.getItem("julegaversync-lukket")
 const secHead=(key,title,count)=>`<div class="sech"><h2>${title}${closed[key]?` <span class="hint">${count}</span>`:""}</h2><button type="button" data-sec="${key}" aria-expanded="${!closed[key]}">${closed[key]?"Vis":"Skjul"}</button></div>`;
 function renderGifts(){
   renderGiftTiles();
-  const vis=(p,occ)=>(!hideDone||!pAll(p,occ,g=>g.k&&g.p))&&(!hideBought||pStage(p,occ)<2);   // «Skjul pakkede» skjuler alt som er kjøpt og pakket, «Skjul kjøpte» alt som er kjøpt (også pakket/levert)
+  const vis=giftVis;
   const jul=D.people.filter(p=>p.jul),bd=D.people.filter(p=>p.bday).sort((a,b)=>bKey(a)-bKey(b)||cmp(a.name,b.name));
   let h="";
   $("g-famb").innerHTML=!closed.jul&&byFamily(jul).length>1?famBtns("gave"):"";   // knappene står på samme rad som «Skjul kjøpte»/«Skjul pakkede»
@@ -837,11 +837,15 @@ $("f-body").addEventListener("click",e=>{
 });
 
 /* ---------- RAPPORTER: tekst ---------- */
+// «Skjul pakkede» skjuler alt som er kjøpt og pakket, «Skjul kjøpte» alt som er kjøpt (også pakket/levert). Gjelder både visningen og rapportene.
+const giftVis=(p,occ)=>(!hideDone||!pAll(p,occ,g=>g.k&&g.p))&&(!hideBought||pStage(p,occ)<2);
+const hiddenNote=()=>{const h=[];if(hideBought)h.push("kjøpte");else if(hideDone)h.push("pakkede");return h.length?`Viser ikke ${h[0]} gaver («Skjul ${h[0]}» er på)`:""};
 function giftText(){
   const a=sumAll(),more=$("r-more").checked,L=[];
   L.push(head()+" – gaveoversikt","");
   const line=(n,s)=>`${n}: brukt ${kr(s.spent)} av ${kr(s.bud)} (${s.bud-s.spent<0?kr(s.spent-s.bud)+" over":kr(s.bud-s.spent)+" igjen"}) – ${s.done} av ${s.n} ferdige`;
   L.push(line("Julegaver",a.j),line("Bursdager",a.b),line("Totalt",a.t));
+  if(hiddenNote())L.push("",hiddenNote());
   const pl=(p,occ)=>{
     const gs=giftsOf(p.id,occ),b=budOf(p,occ);
     L.push(`- ${p.name}${occ==="bday"?" ("+(p.bdate?bdNo(p).slice(0,5):"dato?")+")":""}${b!=null?" – budsjett "+kr(b):""}${pDone(p,occ)?" – FERDIG":""}`);
@@ -850,8 +854,8 @@ function giftText(){
     if($("r-hist").checked){const h=histTxt(p,occ);if(h)L.push(`    Tidligere: ${h}`)}
   };
   L.push("","JULEGAVER");
-  for(const [f,ps] of byFamily(D.people.filter(p=>p.jul))){L.push("",f);ps.forEach(p=>pl(p,"jul"))}
-  const bd=D.people.filter(p=>p.bday).sort((x,y)=>bKey(x)-bKey(y));
+  for(const [f,ps] of byFamily(D.people.filter(p=>p.jul&&giftVis(p,"jul")))){L.push("",f);ps.forEach(p=>pl(p,"jul"))}
+  const bd=D.people.filter(p=>p.bday&&giftVis(p,"bday")).sort((x,y)=>bKey(x)-bKey(y));
   if(bd.length){L.push("","BURSDAGER");bd.forEach(p=>pl(p,"bday"))}
   return L.join("\n");
 }
@@ -909,6 +913,7 @@ function makeGiftPdf(){
   const sumRow=(n,s,bold)=>{const l=s.bud-s.spent;return {cells:[n,kr(s.bud),kr(s.spent),l<0?"-"+kr(-l):kr(l),`${s.done} av ${s.n}`],style:{bold,fill:bold?[227,244,232]:null,colColor:[null,null,null,l<0?k.RED:null,null]}}};
   k.table([{w:50},{w:32,al:"r"},{w:32,al:"r"},{w:32,al:"r"},{w:28,al:"r"}],["","Budsjett","Brukt","Igjen","Ferdige"],
     [sumRow("Julegaver",a.j),sumRow("Bursdager",a.b),sumRow("Totalt",a.t,true)]);
+  if(hiddenNote()){k.y+=3;k.para(hiddenNote(),9.5,false,k.MUT,5)}
   const cols=[{w:46},{w:66},{w:22,al:"r"},{w:40}];
   const rowsFor=(ps,occ)=>{const out=[];for(const p of ps){
     const gs=giftsOf(p.id,occ),b=budOf(p,occ),done=pDone(p,occ),sp=spentOf(p,occ);
@@ -918,12 +923,12 @@ function makeGiftPdf(){
     gs.forEach((g,i)=>out.push({cells:[i===0?nm:"",g.what||(g.choice&&g.choice!=="__annet"?g.choice+" (valgt)":"Ikke bestemt"),g.price!=null?kr(g.price):"",giftStatus(g)],
       style:{firstBold:true,fill:done?[227,244,232]:null,colColor:[null,null,null,gDone(g)?k.OK:k.MUT],sub:i===gs.length-1&&extra.length?extra.join("   "):""}}));
   }return out};
-  const jul=D.people.filter(p=>p.jul);
+  const jul=D.people.filter(p=>p.jul&&giftVis(p,"jul"));
   if(jul.length){
     k.y+=6;k.need(30);k.para("Julegaver",15,true,k.ACC,7.5);
     for(const [f,ps] of byFamily(jul)){k.y+=2;k.need(22);k.para(f,11.5,true,k.INK,6);k.table(cols,["Navn","Gave","Pris","Status"],rowsFor(ps,"jul"))}
   }
-  const bd=D.people.filter(p=>p.bday).sort((x,y)=>bKey(x)-bKey(y)||cmp(x.name,y.name));
+  const bd=D.people.filter(p=>p.bday&&giftVis(p,"bday")).sort((x,y)=>bKey(x)-bKey(y)||cmp(x.name,y.name));
   if(bd.length){k.y+=8;k.need(30);k.para("Bursdager",15,true,k.ACC,7.5);k.table(cols,["Navn","Gave","Pris","Status"],rowsFor(bd,"bday"))}
   return k.doc;
 }
